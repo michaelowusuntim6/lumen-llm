@@ -22,8 +22,8 @@ data:
   dataset_split: train
   tokenizer_name: HuggingFaceTB/SmolLM-135M  # tokenizer; its vocab must fit in uint16 (<= 65536)
   data_cache_dir: data_cache                 # tokenized .bin cache lives here (not needed in Kaggle output)
-  num_documents: 200000       # stop after this many documents (ceiling, the token budget usually hits first)
-  max_tokens: 100000000       # total tokens to collect: 100M is roughly 2x the model's parameter count
+  num_documents: 1000000      # stop after this many documents (ceiling, the token budget usually hits first)
+  max_tokens: 650000000       # total tokens to collect: 650M is roughly 15x the model's parameter count
   max_doc_chars: 16000        # characters kept per document before tokenizing (p99 doc is ~8k chars)
   max_seq_len: 2048           # context length in tokens for training and generation
   val_fraction: 0.1           # share of the token stream held out for validation
@@ -48,7 +48,7 @@ training:
   seed: 42
   batch_size: 6                       # sequences per micro-batch; 24 runs out of memory on a T4 with the logits
   gradient_accumulation_steps: 4      # micro-batches per optimizer step (6 x 2048 x 4 is about 49k tokens per step)
-  max_steps: 7325                     # micro-batches in total; 7325 is one pass over the train split
+  max_steps: 52900                    # micro-batches in total; 52900 x 12288 tokens is about 650M tokens
   muon_lr: 0.0025                     # learning rate for the 2D weight matrices (Muon)
   muon_momentum: 0.95
   adamw_lr: 0.001                     # learning rate for embeddings, norms and other 1D params (AdamW)
@@ -58,6 +58,7 @@ training:
   min_lr_fraction: 0.1                # cosine decay ends at this fraction of the peak LR
   eval_every: 500                     # run validation every N micro-batches
   eval_steps: 100                     # validation batches used each time (keeps evals short)
+  checkpoint_every: 5000              # save a checkpoint every N micro-batches (about 40 min) so a long run is never lost
   log_milestones: [2000, 5000, 10000] # extra validation runs at these steps
 
 inference:

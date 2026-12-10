@@ -63,6 +63,7 @@ class MoEModelConfig:
     min_lr_fraction: float
     eval_every: int
     eval_steps: int
+    checkpoint_every: int
     log_milestones: Tuple[int, ...]
 
     vocab_size: Optional[int] = None

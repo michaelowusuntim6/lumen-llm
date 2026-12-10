@@ -1,6 +1,6 @@
 # Running the full Lumen training on Kaggle (T4 GPU)
 
-This folder holds a headless notebook that trains the 44M-parameter MoE model on 100M tokens
+This folder holds a headless notebook that trains the 44M-parameter MoE model on 650M tokens
 (SmolLM cosmopedia-v2 corpus), then writes the checkpoint and a results report to Kaggle's output.
 
 Everything below runs in a terminal on your PC, from the `lumen-llm` project folder.

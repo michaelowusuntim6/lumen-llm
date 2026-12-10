@@ -1,3 +1,5 @@
+import os
+from dataclasses import asdict
 import torch
 import torch.nn as nn
 import torch.nn.functional as F
@@ -37,8 +39,16 @@ def setup_muon_optimizer(model: nn.Module, config: MoEModelConfig):
     return [muon_optimizer, adamw_optimizer]
 
 
-def train_moe_model(config: MoEModelConfig, train_loader: DataLoader, val_loader: DataLoader, plot_path: str):
-    """Train the MoE model"""
+def save_checkpoint(model: nn.Module, config: MoEModelConfig, path: str):
+    """Write to a temp file first so an interrupted save never leaves a broken checkpoint."""
+    tmp_path = path + ".tmp"
+    torch.save({"model": model.state_dict(), "config": asdict(config)}, tmp_path)
+    os.replace(tmp_path, path)
+
+
+def train_moe_model(config: MoEModelConfig, train_loader: DataLoader, val_loader: DataLoader,
+                    plot_path: str, checkpoint_path: str = None):
+    """Train the MoE model. If checkpoint_path is set, save there every config.checkpoint_every micro-batches."""
     print(f"\n🚀 Training MoE model with {config.num_experts} experts (top-{config.expert_top_k})")
 
     # Initialize model
@@ -176,6 +186,11 @@ def train_moe_model(config: MoEModelConfig, train_loader: DataLoader, val_loader
             if step in getattr(config, 'log_milestones', ()):    
                 eval_metrics = evaluate_model(model, val_loader, config)
                 print(f"\n🧪 Milestone {step}: Val Loss: {eval_metrics['val_loss']:.4f}")
+
+            # Periodic checkpoint
+            if checkpoint_path and step > 0 and step % config.checkpoint_every == 0:
+                save_checkpoint(model, config, checkpoint_path)
+                print(f"\n💾 Checkpoint saved at step {step}")
 
             step += 1
             if step % 20 == 0:

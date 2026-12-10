@@ -1,7 +1,7 @@
 # Lumen
 
 Lumen is a small Mixture-of-Experts language model that I train from scratch on a single
-Tesla T4 GPU. The default setup is about 44M parameters, trained on 100M tokens of
+Tesla T4 GPU. The default setup is about 44M parameters, trained on 650M tokens of
 [SmolLM's Cosmopedia v2 corpus](https://huggingface.co/datasets/HuggingFaceTB/smollm-corpus).
 It fits on a free Colab T4 or a Kaggle T4 (x2 is fine, only one GPU is used).
 

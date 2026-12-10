@@ -82,7 +82,8 @@ def main():
     os.makedirs(out_dir, exist_ok=True)
     start_time = time.time()
     model, final_metrics = train_moe_model(config, train_loader, val_loader,
-                                           plot_path=os.path.join(out_dir, paths["plot_name"]))
+                                           plot_path=os.path.join(out_dir, paths["plot_name"]),
+                                           checkpoint_path=os.path.join(out_dir, paths["checkpoint_name"]))
     total_time = time.time() - start_time
 
     print(f"\n🎯 MoE Model Results:")
