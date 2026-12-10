@@ -1,0 +1,75 @@
+# Lumen settings. Every script reads this file: train_moe.py, infer.py,
+# the data loader, the trainer, and the tests.
+# Change a value here and it applies everywhere. Command-line flags on
+# train_moe.py (--num-documents, --max-tokens, --max-steps, --out-dir) are
+# optional one-off overrides on top of these values.
+
+project:
+  name: lumen
+  # Your Kaggle username. Kaggle dataset and kernel IDs are built from it, so
+  # set this to your own account before following kaggle_full_run/RUN_ON_KAGGLE.md.
+  kaggle_username: michaelowusuntim
+
+paths:
+  out_dir: out                       # where checkpoint, results.json and plot go when running locally
+  checkpoint_name: moe_checkpoint.pt # file name of the saved model inside out_dir
+  results_name: results.json         # machine-readable run report inside out_dir
+  plot_name: eval_loss_vs_time.png   # validation-loss-over-time plot inside out_dir
+
+data:
+  dataset_name: HuggingFaceTB/smollm-corpus  # Hugging Face dataset to stream from
+  dataset_config: cosmopedia-v2              # subset of that dataset
+  dataset_split: train
+  tokenizer_name: HuggingFaceTB/SmolLM-135M  # tokenizer; its vocab must fit in uint16 (<= 65536)
+  data_cache_dir: data_cache                 # tokenized .bin cache lives here (not needed in Kaggle output)
+  num_documents: 200000       # stop after this many documents (ceiling, the token budget usually hits first)
+  max_tokens: 100000000       # total tokens to collect: 100M is roughly 2x the model's parameter count
+  max_doc_chars: 16000        # characters kept per document before tokenizing (p99 doc is ~8k chars)
+  max_seq_len: 2048           # context length in tokens for training and generation
+  val_fraction: 0.1           # share of the token stream held out for validation
+  dataloader_workers: 2       # DataLoader worker processes for train and val
+
+model:
+  d_model: 384                # hidden width of the residual stream
+  n_heads: 8                  # attention heads (d_model must divide evenly by this)
+  kv_heads: 4                 # key/value heads shared by query heads (grouped-query attention)
+  n_layers: 6                 # transformer blocks
+  d_ff: 1024                  # hidden width inside each expert
+  kv_latent: 64               # per-token KV latent width; this is all the decode cache stores
+  num_experts: 4              # routed experts per MoE layer
+  expert_top_k: 2             # routed experts used per token
+  num_shared_experts: 1       # experts every token always uses, on top of the routed ones
+  load_balancing_weight: 0.01 # weight of the auxiliary loss that keeps experts evenly used
+  dropout: 0.1
+  use_mem_efficient_attention: false  # xformers attention; leave off unless xformers is installed
+  use_amp: true               # mixed precision (fp16 autocast) on GPU
+
+training:
+  seed: 42
+  batch_size: 6                       # sequences per micro-batch; 24 runs out of memory on a T4 with the logits
+  gradient_accumulation_steps: 4      # micro-batches per optimizer step (6 x 2048 x 4 is about 49k tokens per step)
+  max_steps: 7325                     # micro-batches in total; 7325 is one pass over the train split
+  muon_lr: 0.0025                     # learning rate for the 2D weight matrices (Muon)
+  muon_momentum: 0.95
+  adamw_lr: 0.001                     # learning rate for embeddings, norms and other 1D params (AdamW)
+  weight_decay: 0.1                   # decoupled weight decay, used by both optimizers
+  grad_clip: 1.0                      # max gradient norm
+  warmup_fraction: 0.05               # share of optimizer steps spent ramping the LR up
+  min_lr_fraction: 0.1                # cosine decay ends at this fraction of the peak LR
+  eval_every: 500                     # run validation every N micro-batches
+  eval_steps: 100                     # validation batches used each time (keeps evals short)
+  log_milestones: [2000, 5000, 10000] # extra validation runs at these steps
+
+inference:
+  prompt: "The water cycle"           # default prompt for infer.py
+  max_new_tokens: 100
+  temperature: 0.8                    # 0 means greedy decoding
+  top_k: 50                           # 0 disables top-k filtering
+
+kaggle:
+  output_dir: /kaggle/working/out     # where train_moe.py writes when it detects it's running on Kaggle
+  dataset_slug: lumen-src             # source-code dataset that the kernel mounts
+  kernel_slug: lumen-t4-full          # the training notebook run on a T4
+  enable_gpu: true
+  enable_internet: true               # needed to stream the dataset from Hugging Face
+  is_private: true

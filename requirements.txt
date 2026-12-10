@@ -1,0 +1,10 @@
+datasets
+transformers
+torchtune
+torchao
+matplotlib
+xformers
+
+# For Single T4 GPU training
+# tensorstore
+# zarrPyYAML

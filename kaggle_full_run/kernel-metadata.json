@@ -1,0 +1,14 @@
+{
+  "id": "michaelowusuntim/lumen-t4-full",
+  "title": "lumen-t4-full",
+  "code_file": "lumen_t4_full.ipynb",
+  "language": "python",
+  "kernel_type": "notebook",
+  "is_private": true,
+  "enable_gpu": true,
+  "enable_tpu": false,
+  "enable_internet": true,
+  "dataset_sources": ["michaelowusuntim/lumen-src"],
+  "competition_sources": [],
+  "kernel_sources": []
+}
