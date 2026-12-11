@@ -67,6 +67,23 @@ inference:
   temperature: 0.8                    # 0 means greedy decoding
   top_k: 50                           # 0 disables top-k filtering
 
+sft:                                  # used by sft.py (supervised fine-tuning on chat data)
+  dataset_name: HuggingFaceTB/smol-smoltalk  # full train split is streamed once (about 920 MB of parquet)
+  dataset_split: train
+  val_fraction: 0.01                  # share of the packed token stream held out for validation
+  batch_size: 6
+  gradient_accumulation_steps: 4
+  muon_lr: 0.0005                     # lower than pretraining (0.0025) so the base model is adjusted, not overwritten
+  adamw_lr: 0.0002
+  weight_decay: 0.1
+  grad_clip: 1.0
+  warmup_fraction: 0.03
+  min_lr_fraction: 0.1
+  dropout: 0.1
+  eval_every: 500                     # optimizer steps between validation runs
+  eval_steps: 50                      # validation batches per run
+  checkpoint_every: 1000              # optimizer steps between checkpoint saves
+
 kaggle:
   output_dir: /kaggle/working/out     # where train_moe.py writes when it detects it's running on Kaggle
   dataset_slug: lumen-src             # source-code dataset that the kernel mounts
