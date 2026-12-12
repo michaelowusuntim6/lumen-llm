@@ -1,0 +1,14 @@
+{
+  "id": "michaelowusuntim/lumen-sft-full",
+  "title": "lumen-sft-full",
+  "code_file": "lumen_sft_full.ipynb",
+  "language": "python",
+  "kernel_type": "notebook",
+  "is_private": true,
+  "enable_gpu": true,
+  "enable_tpu": false,
+  "enable_internet": true,
+  "dataset_sources": ["michaelowusuntim/lumen-src", "michaelowusuntim/lumen-ckpt-650m"],
+  "competition_sources": [],
+  "kernel_sources": []
+}
