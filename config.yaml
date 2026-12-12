@@ -66,6 +66,8 @@ inference:
   max_new_tokens: 100
   temperature: 0.8                    # 0 means greedy decoding
   top_k: 50                           # 0 disables top-k filtering
+  repetition_penalty: 1.1             # >1 discourages already-seen tokens; 1.0 = off
+  no_repeat_ngram: 4                  # n>0 forbids repeating any n-gram; 0 = off
 
 sft:                                  # used by sft.py (supervised fine-tuning on chat data)
   dataset_name: HuggingFaceTB/smol-smoltalk  # full train split is streamed once (about 920 MB of parquet)

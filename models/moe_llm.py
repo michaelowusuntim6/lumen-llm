@@ -108,10 +108,14 @@ class MoEMinimalLLM(nn.Module):
         return logits, latent_cache
 
     @torch.no_grad()
-    def generate(self, prompt_ids, max_new_tokens: int, temperature: float = 1.0, top_k: int = 0):
+    def generate(self, prompt_ids, max_new_tokens: int, temperature: float = 1.0, top_k: int = 0,
+                 repetition_penalty: float = 1.0, no_repeat_ngram: int = 0, eos_id: int | None = None):
         """Sample continuations for prompt_ids [B, T] using the latent KV cache.
 
         temperature=0 gives greedy decoding. top_k=0 disables top-k filtering.
+        repetition_penalty>1 down-weights already-seen tokens (1.0 disables).
+        no_repeat_ngram=n forbids repeating any n-gram (0 disables).
+        eos_id stops generation once every sequence in the batch has emitted it.
         Generation stops at config.max_seq_len total tokens (RoPE table size).
         """
         self.eval()
@@ -122,8 +126,25 @@ class MoEMinimalLLM(nn.Module):
         cache = self.init_latent_cache(B, device=prompt_ids.device)
         logits, cache = self.decode_step(prompt_ids, cache)  # prefill
         out = [prompt_ids]
+        history = prompt_ids.tolist()
+        done = torch.zeros(B, dtype=torch.bool, device=prompt_ids.device)
         for _ in range(max_new_tokens):
             last = logits[:, -1].float()
+            if repetition_penalty != 1.0:
+                for b in range(B):
+                    seen = torch.tensor(sorted(set(history[b])), device=last.device)
+                    vals = last[b, seen]
+                    last[b, seen] = torch.where(vals > 0, vals / repetition_penalty, vals * repetition_penalty)
+            if no_repeat_ngram > 0:
+                n = no_repeat_ngram
+                for b in range(B):
+                    h = history[b]
+                    if len(h) < n:
+                        continue
+                    prefix = tuple(h[len(h) - n + 1:])
+                    banned = [h[i + n - 1] for i in range(len(h) - n + 1) if tuple(h[i:i + n - 1]) == prefix]
+                    if banned:
+                        last[b, banned] = float("-inf")
             if temperature == 0:
                 nxt = last.argmax(dim=-1, keepdim=True)
             else:
@@ -132,6 +153,13 @@ class MoEMinimalLLM(nn.Module):
                     kth = torch.topk(last, min(top_k, last.size(-1))).values[:, -1, None]
                     last = last.masked_fill(last < kth, float("-inf"))
                 nxt = torch.multinomial(F.softmax(last, dim=-1), 1)
+            if eos_id is not None:
+                nxt = torch.where(done[:, None], torch.full_like(nxt, eos_id), nxt)
+                done = done | (nxt[:, 0] == eos_id)
             out.append(nxt)
+            for b, t in enumerate(nxt[:, 0].tolist()):
+                history[b].append(t)
+            if eos_id is not None and bool(done.all()):
+                break
             logits, cache = self.decode_step(nxt, cache)
         return torch.cat(out, dim=1)
